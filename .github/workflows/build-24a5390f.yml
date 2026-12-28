@@ -15,10 +15,13 @@ concurrency:
 
 jobs:
   build:
-    runs-on: xcode-27
+    # GitHub-hosted xcode-27 allocation has been failing intermittently.
+    # Xcode 26.6 is sufficient here: the project uses no iOS 27-only APIs and
+    # the app still runs on iOS 27.0 with a 26.0 minimum deployment target.
+    runs-on: macos-26
     timeout-minutes: 40
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
     steps:
       - name: Check out source
@@ -45,6 +48,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/Terminus" \
             CODE_SIGNING_ALLOWED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=26.0 \
             clean build
 
       - name: Fetch exact 24A5390f kernelcache
