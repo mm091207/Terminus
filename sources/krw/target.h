@@ -24,6 +24,9 @@ typedef struct {
     BOOL socketCompatible;
     // Some confirmed carriers return a live program after their mapped store.
     BOOL acceptsCompletedLoad;
+    // A13 redirect carriers use the generic read graph and H12 zero map,
+    // while the max-write carrier completes with a live program.
+    BOOL writeMaxCompletes;
     // Native and generic read models have different PlanarMap graph shapes.
     KRWReadCarrierKind readCarrierKind;
 

@@ -192,13 +192,18 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
     const KRWTemplate *zero = &kZeroGeneric;
     switch (hwxCPUSubtype) {
         case 3:
-            if (!legacyGeometry) break;
-            configured.readCarrierKind = KRWReadCarrierNative;
             configured.transientZeroWrite = YES;
             configured.zeroMapCount = 1;
-            configured.cloneArchitecture = "h12";
-            read = &kReadH12;
             zero = &kZeroH12;
+            if (legacyGeometry) {
+                configured.readCarrierKind = KRWReadCarrierNative;
+                configured.cloneArchitecture = "h12";
+                read = &kReadH12;
+            } else {
+                // A13 redirect geometry: generic read, H12 zero map, and the
+                // max-write carrier completes with a live program.
+                configured.writeMaxCompletes = YES;
+            }
             break;
         case 4:
             // Later H13 drivers use the legacy stack planes. The generic
@@ -261,6 +266,11 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
     configured.exactCallerProcedureLowPlane =
         configured.zeroMapCount == 2 &&
         !(hwxCPUSubtype == 5 && legacyGeometry) ? 163 : 165;
+    // The A13 redirect consumer has shifted read-pair slots, and its one-map
+    // exact carrier reloads the caller procedure from plane 163, not 165.
+    if (hwxCPUSubtype == 3 && redirectGeometry) {
+        configured.exactCallerProcedureLowPlane = 163;
+    }
     KRWUseTemplates(&configured, read, zero);
 
     configured.staticKernelBase = layout->staticKernelBase;

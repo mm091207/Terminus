@@ -327,14 +327,13 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
         operation:KRWModelOperationMaximum
         error:error];
     if (!result) return [self fail:@"write64_max transport failure" code:27 error:error];
-    BOOL redirectCompleted = _target.zeroMapCount == 2 &&
-        !result.exceptionRaised && result.loaded && result.programHandle != 0 &&
-        result.numInputs == 7 && result.numOutputs == 1;
-    const BOOL s6Completed = _target.hwxCPUSubtype == 6 &&
-        _target.writeLowPlane == 93 && !result.exceptionRaised &&
-        result.loaded && result.programHandle != 0 &&
-        result.numInputs == 7 && result.numOutputs == 1;
-    if (!redirectCompleted && !s6Completed &&
+    const BOOL completedShape = !result.exceptionRaised && result.loaded &&
+        result.programHandle != 0 && result.numInputs == 7 &&
+        result.numOutputs == 1;
+    const BOOL completedAccepted = completedShape &&
+        (_target.zeroMapCount == 2 || _target.writeMaxCompletes ||
+         (_target.hwxCPUSubtype == 6 && _target.writeLowPlane == 93));
+    if (!completedAccepted &&
         ![self expectedFailResult:result op:@"write64_max" error:error]) return NO;
     if (loadResult) *loadResult = result;
     return YES;
