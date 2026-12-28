@@ -420,8 +420,17 @@ static bool KRWFindFunctionStart(const uint8_t *code, size_t length,
 {
     if (offset >= length || (offset & 3u)) return false;
     for (;;) {
-        if (KRWCodeWord(code, offset) == 0xd503245fu) {
+        const uint32_t word = KRWCodeWord(code, offset);
+        if (word == 0xd503245fu) {
             *start = offset;
+            return true;
+        }
+        if (word == 0xd503237fu) {
+            *start = offset;
+            if (offset >= 4 &&
+                KRWCodeWord(code, offset - 4) == 0xd503245fu) {
+                *start = offset - 4;
+            }
             return true;
         }
         if (offset < 4) return false;
