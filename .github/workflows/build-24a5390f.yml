@@ -1,0 +1,89 @@
+name: Build Terminus for 24A5390f
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-terminus-24a5390f
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Show toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          python3 --version
+
+      - name: Audit derived layout and carrier plans
+        run: python3 tests/audit_static.py
+
+      - name: Build unsigned Terminus
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -scheme Terminus \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/Terminus" \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Fetch exact 24A5390f kernelcache
+        run: python3 tools/fetch_exact_kernelcache.py
+
+      - name: Bundle kernelcache and package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/Terminus/Build/Products/Release-iphoneos/Terminus.app"
+          KERNELCACHE="kernelcache-24A5390f/kernelcache.iPhone12,3-24A5390f.im4p"
+          test -x "$APP/Terminus"
+          test -f "$KERNELCACHE"
+          echo "8a4a15b0eb8ffe678b0921f8fb7494b7a42261af6e18e66348dffa7db3f0801b  $KERNELCACHE" \
+            | shasum -a 256 -c -
+          cp "$KERNELCACHE" "$APP/kernelcache.iPhone12,3-24A5390f"
+
+          rm -rf "$RUNNER_TEMP/TerminusIPA"
+          mkdir -p "$RUNNER_TEMP/TerminusIPA/Payload" artifacts
+          cp -R "$APP" "$RUNNER_TEMP/TerminusIPA/Payload/"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$RUNNER_TEMP/TerminusIPA/Payload" artifacts/Terminus-24A5390f-adapted.ipa
+
+          unzip -l artifacts/Terminus-24A5390f-adapted.ipa \
+            | grep -E 'Terminus.app/(Terminus|kernelcache)' | head -n 10
+          shasum -a 256 artifacts/Terminus-24A5390f-adapted.ipa \
+            | tee artifacts/SHA256SUMS.txt
+          {
+            echo "### Terminus 24A5390f adaptation build"
+            echo
+            echo "- Xcode: $("$DEVELOPER_DIR/usr/bin/xcodebuild" -version | tr '\n' ' ')"
+            echo "- IPA SHA-256: $(cut -d' ' -f1 artifacts/SHA256SUMS.txt)"
+            echo "- Bundled kernelcache: \`kernelcache.iPhone12,3-24A5390f\` (IM4P SHA-256 \`8a4a15b0eb8ffe678b0921f8fb7494b7a42261af6e18e66348dffa7db3f0801b\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload adapted IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Terminus-24A5390f-adapted
+          path: |
+            artifacts/Terminus-24A5390f-adapted.ipa
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
