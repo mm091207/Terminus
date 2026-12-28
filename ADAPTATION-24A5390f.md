@@ -97,23 +97,31 @@ on hardware.
 
 ## Build and test
 
-The repository includes `.github/workflows/build-24a5390f.yml`, which builds
-with Xcode 27.2 on a GitHub-hosted `xcode-27` runner, runs
-`tests/audit_static.py` (including the new target-plan test), downloads and
-verifies the exact kernelcache with `tools/fetch_exact_kernelcache.py`, embeds
-it as `Payload/Terminus.app/kernelcache.iPhone12,3-24A5390f`, and uploads an
-unsigned IPA artifact. No release is published.
+The repository includes `.github/workflows/build-24a5390f.yml`, which runs
+`tests/audit_static.py` (including the new target-plan test), builds Terminus,
+downloads and verifies the exact kernelcache with
+`tools/fetch_exact_kernelcache.py`, embeds it as
+`Payload/Terminus.app/kernelcache.iPhone12,3-24A5390f`, and uploads an unsigned
+IPA artifact. No release is published.
 
-Local equivalent (requires macOS with Xcode 27.2):
+An initial intermediate build succeeded on a GitHub-hosted `xcode-27` runner
+with Xcode 27.2, but subsequent runs failed to allocate `xcode-27` and
+`macos-26` runners after 15 minutes (an infrastructure error, before any step
+ran). The workflow therefore uses the standard `macos-15` runner with Xcode
+26.3 and overrides `IPHONEOS_DEPLOYMENT_TARGET=26.0`. The source uses no iOS
+27-only APIs; the minimum deployment target only affects which OS versions can
+install the app, not its runtime behavior on iOS 27.0.
+
+Local equivalent (Xcode 26.3 or newer; adjust the path if using Xcode 27.2):
 
 ```sh
-export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
 python3 tests/audit_static.py
 xcodebuild -project Terminus.xcodeproj -scheme Terminus \
   -configuration Release -sdk iphoneos \
   -destination 'generic/platform=iOS' \
   -derivedDataPath "$RUNNER_TEMP/Terminus" \
-  CODE_SIGNING_ALLOWED=NO clean build
+  CODE_SIGNING_ALLOWED=NO IPHONEOS_DEPLOYMENT_TARGET=26.0 clean build
 python3 tools/fetch_exact_kernelcache.py
 cp kernelcache-24A5390f/kernelcache.iPhone12,3-24A5390f.im4p \
   "$RUNNER_TEMP/Terminus/Build/Products/Release-iphoneos/Terminus.app/kernelcache.iPhone12,3-24A5390f"
