@@ -84,6 +84,18 @@ static void TestPlan(NSString *resources, const KRWPlanCase *test) {
     if (!target.socketCompatible) {
         Fail(test, @"target", @"socket compatibility is wrong");
     }
+    if (test->subtype == 3) {
+        const uint32_t expectedCallerPlane =
+            test->redirectGeometry ? 163 : 165;
+        if (target.exactCallerProcedureLowPlane != expectedCallerPlane) {
+            Fail(test, @"target", @"exact caller plane is wrong");
+        }
+    }
+    if (test->subtype == 3 && test->redirectGeometry &&
+        (!target.writeMaxCompletes ||
+         target.readCarrierKind != KRWReadCarrierGeneric)) {
+        Fail(test, @"target", @"A13 redirect carrier plan is wrong");
+    }
 
     NSMutableData *read = LoadTemplate(resources, target.readTemplate,
         target.readTemplateSize, test->subtype, test);
@@ -176,6 +188,7 @@ int main(int argc, const char *argv[]) {
         // target selection.
         const KRWPlanCase cases[] = {
             {"39/3/legacy", YES, 3, NO},
+            {"39/3/redirect", YES, 3, YES},
             {"39/4/legacy", YES, 4, NO},
             {"39/4/redirect", YES, 4, YES},
             {"39/5/legacy", YES, 5, NO},
