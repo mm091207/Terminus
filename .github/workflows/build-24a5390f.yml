@@ -15,13 +15,14 @@ concurrency:
 
 jobs:
   build:
-    # GitHub-hosted xcode-27 allocation has been failing intermittently.
-    # Xcode 26.6 is sufficient here: the project uses no iOS 27-only APIs and
-    # the app still runs on iOS 27.0 with a 26.0 minimum deployment target.
-    runs-on: macos-26
+    # GitHub-hosted xcode-27 and macos-26 allocation have been failing
+    # intermittently. macOS 15 with Xcode 26.3 is sufficient here: the project
+    # uses no iOS 27-only APIs and still runs on iOS 27.0 with a 26.0 minimum
+    # deployment target.
+    runs-on: macos-15
     timeout-minutes: 40
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
 
     steps:
       - name: Check out source
